@@ -16,6 +16,23 @@ h1{font-weight:400;font-size:clamp(24px,6vw,40px)}
 p{font-style:italic;opacity:.8;margin-top:4px}
 #stage{flex:1;min-height:0;cursor:grab;touch-action:none}
 canvas{display:block}
+header,footer{transition:opacity 2.5s 1.2s}
+body:not(.buka) header,body:not(.buka) footer{opacity:0}
+#kabut{position:fixed;inset:0;z-index:5;display:grid;place-items:center;border:0;padding:0;overflow:hidden;cursor:pointer;color:var(--ink);font:italic 22px/1.4 Fraunces,Georgia,serif;background:radial-gradient(ellipse at 50% 50%,#1d2b27d9,#0c1311f2 80%);transition:opacity 3s ease-out,visibility 0s 3s}
+body.buka #kabut{opacity:0;visibility:hidden;pointer-events:none}
+.awan{position:absolute;width:90vmax;height:60vmax;border-radius:50%;background:radial-gradient(closest-side,#cfe0d84d,#cfe0d800);filter:blur(30px);animation:hanyut 14s ease-in-out infinite alternate;transition:transform 3.5s ease-in}
+.a1{left:-30vmax;top:5%}
+.a2{right:-35vmax;top:30%;animation-duration:18s;animation-direction:alternate-reverse}
+.a3{left:10%;bottom:-25vmax;animation-duration:22s}
+@keyframes hanyut{from{translate:-6vw 0}to{translate:8vw 3vh}}
+body.buka .a1{transform:translateX(-70vw)}
+body.buka .a2{transform:translateX(70vw)}
+body.buka .a3{transform:translateY(60vh)}
+.teks{position:relative;text-align:center;animation:napas 3s ease-in-out infinite}
+.teks small{display:block;margin-top:12px;font:normal 13px Fraunces,Georgia,serif;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+body.buka .teks{animation:none;opacity:0;transition:opacity .8s}
+@keyframes napas{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.awan,.teks{animation:none}}
 footer{padding:12px;font-size:14px;opacity:.7}
 dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:max(24px,env(safe-area-inset-top,0px)) 0 max(24px,env(safe-area-inset-bottom,0px));border:0;background:none;overflow-y:auto;color:#4a2028;font:400 17px/1.8 Fraunces,Georgia,serif;text-align:left;outline:none}
 dialog[open]{display:flex}
@@ -46,7 +63,11 @@ dialog h2{font:600 42px/1.15 'Dancing Script',cursive;color:#8a1c30;text-align:c
 <p>Flowers that will never wilt.</p>
 </header>
 <div id="stage"></div>
-<footer>Tap a flower or the card. Drag left, right or up to turn.</footer>
+<footer>Tap a flower and the card. Drag left, right or up to turn.</footer>
+<button id="kabut" type="button" aria-label="Reveal the bouquet">
+<span class="awan a1"></span><span class="awan a2"></span><span class="awan a3"></span>
+<span class="teks">Something is waiting for you…<small>tap to reveal</small></span>
+</button>
 <dialog id="kartu" autofocus>
 <div class="surat">
 <h2>For <span id="nama"></span></h2>
@@ -200,8 +221,8 @@ spots.forEach((s,i)=>{
   const p=V(...s),n=p.clone().sub(origin).normalize();n.z+=.38;n.normalize();
   const r=rose(i%3);
   r.head.position.copy(p);r.head.quaternion.setFromUnitVectors(V(0,1,0),n);r.head.rotateY(rnd()*6);
-  r.head.scale.setScalar(.98+rnd()*.14);r.delay=.4+i*.25;
-  if(i===3||i===6)r.target=0;          // dua bunga mulai sebagai kuncup
+  r.head.scale.setScalar(.98+rnd()*.14);r.delay=0;r.order=i;r.final=(i===3||i===6)?0:1;
+  r.target=0;          // dua bunga mulai sebagai kuncup
   bq.add(r.head);
   stem([p.clone().addScaledVector(n,-.32),V(p.x*.25,-1.2,p.z*.25),V(p.x*.06,-2.2,p.z*.06),V(-p.x*.22,-3.45,-p.z*.22)]);
 });
@@ -336,6 +357,15 @@ stage.onpointerup=e=>{
   const {rose:r,card}=h.object.userData;
   if(card){dlg.showModal();dlg.scrollTop=0;hujan()}
   if(r){r.target=r.target?0:1;r.delay=0}
+};
+
+// ketuk kabut = bunga mekar satu per satu
+const kabut=document.getElementById('kabut');
+kabut.onclick=()=>{
+  if(document.body.classList.contains('buka'))return;
+  document.body.classList.add('buka');
+  roses.forEach(r=>{r.target=r.final;r.delay=1+r.order*.5});
+  setTimeout(()=>kabut.remove(),3600);
 };
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,clock=new THREE.Clock();
